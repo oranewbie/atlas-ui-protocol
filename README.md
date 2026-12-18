@@ -38,8 +38,8 @@ await page.invoke('orders', 'open', { id: 'A' }, 'agent');  // 정책 판정 →
 ## 설치(소비 앱)
 
 ```jsonc
-// package.json — 로컬 리포를 태그로 받는다(git 의존이면 prepare 가 dist 를 빌드한다)
-"atlas-ui-protocol": "git+file:///C:/source/atlas-ui-protocol#v0.2.0"
+// package.json — 태그로 받는다(git 의존이면 prepare 가 dist 를 빌드한다)
+"atlas-ui-protocol": "git+https://github.com/oranewbie/atlas-ui-protocol.git#v0.2.0"
 ```
 
 ## 개발
