@@ -142,3 +142,49 @@ describe('json-patch', () => {
     expect(diff(a, a)).toEqual([]);
   });
 });
+
+describe('v0.2 — 입력 가리기·나중 설정', () => {
+  it('redactInput: 행동 이벤트·감사·확인 요청의 입력은 가리고, 핸들러는 원본을 받는다', async () => {
+    const audits: unknown[] = [];
+    const asked: unknown[] = [];
+    const page = new UiPage({
+      audit: (r) => audits.push(r.input),
+      confirm: async (req) => (asked.push(req.input), true),
+    });
+    let got: unknown;
+    page.register(
+      {
+        id: 'login',
+        type: 'form',
+        actions: {
+          setValues: {
+            description: 'set',
+            redactInput: ['/values/password'],
+            policy: { audit: true, confirm: 'agent' },
+          },
+        },
+      },
+      { setValues: (i) => void (got = i) },
+    );
+    const input = { values: { user: 'kim', password: 'p1' } };
+    expect((await page.invoke('login', 'setValues', input, 'agent')).ok).toBe(true);
+    const shown = { values: { user: 'kim', password: '***' } };
+    expect(got).toEqual(input);
+    expect(page.recent().find((e) => e.kind === 'action')!.payload).toEqual(shown);
+    expect(audits).toEqual([shown]);
+    expect(asked).toEqual([shown]);
+  });
+
+  it('configure: 싱글턴 Root Page 에 확인·감사·모드를 나중에 붙이고 뗀다', async () => {
+    const page = new UiPage();
+    page.register({ id: 'x', type: 'card', actions: { go: { description: 'go', policy: { confirm: 'agent' } } } }, { go: () => 1 });
+    expect(await page.invoke('x', 'go')).toMatchObject({ ok: false, code: 'needs_confirm' });
+    page.configure({ confirm: async () => true });
+    expect(await page.invoke('x', 'go')).toEqual({ ok: true, value: 1 });
+    page.configure({ mode: 'observe' });
+    expect(page.mode).toBe('observe');
+    expect(await page.invoke('x', 'go')).toMatchObject({ ok: false, code: 'observe_mode' });
+    page.configure({ mode: 'act', confirm: undefined });
+    expect(await page.invoke('x', 'go')).toMatchObject({ ok: false, code: 'needs_confirm' });
+  });
+});

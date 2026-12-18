@@ -32,6 +32,11 @@ export interface ActionSpec {
   description: string;
   input?: JSONSchema;
   policy?: ActionPolicy;
+  /**
+   * 밖으로 내보낼 때 가릴 **입력** 경로(JSON Pointer — 예 '/values/password'). 행동 이벤트(kind 'action')·감사 기록·사람 확인 요청에
+   * 적용된다. 핸들러는 원본을 받는다. 없으면 입력이 그대로 나간다(v0.2 — atlas-react peer 발견: 폼 setValues 의 비밀번호가 recent() 로 샜다).
+   */
+  redactInput?: string[];
 }
 
 export interface EventSpec {

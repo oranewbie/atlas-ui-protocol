@@ -39,7 +39,7 @@ await page.invoke('orders', 'open', { id: 'A' }, 'agent');  // 정책 판정 →
 
 ```jsonc
 // package.json — 로컬 리포를 태그로 받는다(git 의존이면 prepare 가 dist 를 빌드한다)
-"atlas-ui-protocol": "git+file:///C:/source/atlas-ui-protocol#v0.1.0"
+"atlas-ui-protocol": "git+file:///C:/source/atlas-ui-protocol#v0.2.0"
 ```
 
 ## 개발
@@ -52,3 +52,9 @@ npm run build     # dist/ (ESM + .d.ts)
 
 명세의 진실: atlas-studio `design/ui-component-protocol.md`(설계·결정·Studio 적용 기록).
 2026-12-18 atlas-studio `packages/ui-protocol`(@atlas-studio/ui-protocol)에서 분리 — atlas-react 적용을 위해(사용자 결정).
+
+## 변경
+
+- **0.2.0** — `ActionSpec.redactInput`(행동 입력의 비밀값을 이벤트·감사·확인 요청에서 가린다 — 핸들러는 원본) ·
+  `UiPage.configure(opts)`(모듈 싱글턴 Root Page 에 확인·감사·모드를 나중에 붙이고 뗀다). atlas-react 적용 중 발견(peer UIP-2).
+- **0.1.0** — 첫 분리(atlas-studio packages/ui-protocol).

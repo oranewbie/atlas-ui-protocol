@@ -56,11 +56,25 @@ export class UiPage {
   private seqNo = 0;
   private regNo = 0;
   private _mode: Mode;
-  private readonly opts: UiPageOptions;
+  private opts: UiPageOptions;
 
   constructor(opts: UiPageOptions = {}) {
-    this.opts = opts;
+    this.opts = { ...opts };
     this._mode = opts.mode ?? 'act';
+  }
+
+  /**
+   * 옵션을 나중에 붙인다(v0.2) — 앱 단위 Root Page 는 모듈 싱글턴이라 생성 시점에 확인 수단(confirm)·감사(audit)를 모른다.
+   * 준 키만 바꾼다(값을 `undefined` 로 주면 그 수단을 뗀다). mode 를 주면 위임 모드도 바꾼다.
+   */
+  configure(opts: UiPageOptions): void {
+    const next: Record<string, unknown> = { ...this.opts };
+    for (const [k, v] of Object.entries(opts)) {
+      if (v === undefined) delete next[k];
+      else next[k] = v;
+    }
+    this.opts = next as UiPageOptions;
+    if (opts.mode !== undefined) this._mode = opts.mode;
   }
 
   get mode(): Mode {
@@ -167,8 +181,10 @@ export class UiPage {
     const e = this.entries.get(id);
     const spec = e?.desc.actions?.[action];
     const handler = e?.handlers[action];
+    // 밖으로 나가는 입력(이벤트·감사·확인 요청)은 가린다 — 핸들러만 원본을 받는다.
+    const shownInput = redact(input, spec?.redactInput);
     const finish = (result: ActionResult): ActionResult => {
-      if (spec?.policy?.audit) this.opts.audit?.({ at: this.now(), id, action, invoker, input, result });
+      if (spec?.policy?.audit) this.opts.audit?.({ at: this.now(), id, action, invoker, input: shownInput, result });
       return result;
     };
     if (!e || !spec || !handler) {
@@ -193,12 +209,12 @@ export class UiPage {
         ...(e.desc.role !== undefined ? { role: e.desc.role } : {}),
         action,
         description: spec.description,
-        input,
+        input: shownInput,
         invoker,
       });
       if (!ok) return finish({ ok: false, code: 'declined', message: '사람이 거절했습니다.' });
     }
-    this.publish({ id, kind: 'action', name: action, payload: input, invoker });
+    this.publish({ id, kind: 'action', name: action, payload: shownInput, invoker });
     try {
       const value = await handler(input, { invoker });
       return finish(value === undefined ? { ok: true } : { ok: true, value });
